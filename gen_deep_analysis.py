@@ -19,7 +19,9 @@ def is_date_label(value, amount=None):
 def analyze_sheet(ws):
     amounts = []
     for row in ws.iter_rows(min_row=1, max_row=ws.max_row, values_only=True):
-        a, b = row[0], row[1]
+        vals = list(row)
+        a = vals[0] if len(vals) > 0 else None
+        b = vals[1] if len(vals) > 1 else None
         if a is None: continue
         name = str(a).strip()
         if name.startswith('收入:') or name.startswith('收入：'): continue
@@ -69,7 +71,9 @@ def calc_daily_pattern(ws):
     days = {}
     current_day = None
     for row in ws.iter_rows(min_row=1, max_row=ws.max_row, values_only=True):
-        a, b = row[0], row[1]
+        vals = list(row)
+        a = vals[0] if len(vals) > 0 else None
+        b = vals[1] if len(vals) > 1 else None
         if a is None: continue
         a = str(a).strip()
         try:
@@ -129,7 +133,9 @@ def calc_price_validation(ws, month):
     mismatches = []
     no_extract = []
     for row_idx, row in enumerate(ws.iter_rows(min_row=1, max_row=ws.max_row, values_only=True), 1):
-        a, b = row[0], row[1]
+        vals = list(row)
+        a = vals[0] if len(vals) > 0 else None
+        b = vals[1] if len(vals) > 1 else None
         if a is None: continue
         name = str(a).strip()
         if name.startswith('收入:') or name.startswith('收入：'): continue
