@@ -3288,80 +3288,26 @@ function renderYearDetail() {
 (function section3() {
   var rKeys = ['300','301_499','500_999','1000_1499','1500_1999','2000_plus'];
   var rNames = ['300 元','301-499 元','500-999 元','1000-1499 元','1500-1999 元','2000 元+'];
-  var rCols = ['#ff5252','#ffd740','#00d4ff','#00e676','#b388ff','#ff6e40'];
 
-  var h = '<div class="section-title">2. 价格深度分析 <span class="badge">3 维度</span></div>';
+  var h = '<div class="section-title">2. 价格深度分析 <span class="badge">单数矩阵</span></div>';
+  h += '<div class="chart-card"><h3>各月价格区间单数</h3>'+
+       '<div class="data-table-wrap" style="overflow-x:auto">'+
+       '<table class="data-table"><thead><tr><th>月份</th>';
+  for(var i=0;i<rNames.length;i++) h += '<th>'+rNames[i]+'</th>';
+  h += '<th style="color:#00d4ff">总数</th></tr></thead><tbody>';
 
-  // Range tabs
-  h += '<div class="tab-bar" id="rangeTabs2">';
-  for(var i=0;i<rKeys.length;i++) h += '<button class="'+(i===0?'active':'')+'" data-rk="'+rKeys[i]+'">'+rNames[i]+'</button>';
-  h += '</div>';
-
-  h += '<div class="chart-grid">'+
-    '<div class="chart-card"><h3>各月价格区间单数趋势</h3><div class="chart-wrapper"><canvas id="chRange"></canvas></div></div>'+
-    '</div>';
-
-  // Overall price distribution bar
-  h += '<div class="chart-grid">'+
-    '<div class="chart-card"><h3>整体价格分布 (所有月份聚合)</h3><div class="chart-wrapper"><canvas id="chAllPrice"></canvas></div></div>'+
-    '<div class="chart-card"><h3>营收贡献占比 (按价格区间)</h3><div class="chart-wrapper"><canvas id="chRangePie"></canvas></div></div>'+
-    '</div>';
-
-  document.getElementById('detail').insertAdjacentHTML('beforeend', h);
-
-  // Range line chart
-  function drawRange(k) {
-    var vals = [];
-    for(var i=0;i<fullLbls.length;i++){
-      if(D.ranges[fullLbls[i]]) vals.push(D.ranges[fullLbls[i]][k]);
-      else vals.push(0);
+  for(var mi=0;mi<m.length;mi++){
+    var sn = m[mi];
+    var ranges = D.ranges[sn] || {};
+    h += '<tr><td style="font-weight:600;color:#e8edf5">'+sn+'</td>';
+    for(var ri=0;ri<rKeys.length;ri++){
+      h += '<td>'+(ranges[rKeys[ri]] || 0)+'</td>';
     }
-    var idx = rKeys.indexOf(k);
-    startChart('chRange', {
-      type:'line',plugins:[dlPlugin],
-      data:{labels:fullLbls,datasets:[{label:rNames[idx],data:vals,borderColor:rCols[idx],backgroundColor:rCols[idx]+'22',fill:true,tension:.3,pointBackgroundColor:rCols[idx],pointBorderColor:'#080c1a',pointBorderWidth:2,pointRadius:4,borderWidth:3}]},
-      options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:30}},plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(8,12,26,.9)',titleColor:'#e8edf5',bodyColor:'#c8d6e5',borderColor:'rgba(0,212,255,.2)',borderWidth:1,padding:8,callbacks:{label:function(ctx){return ctx.parsed.y+' 单'}}}},scales:{x:{ticks:{color:'#6b8299',autoSkip:false},grid:{color:'rgba(255,255,255,.04)'}},y:{beginAtZero:true,grace:'20%',ticks:{color:'#6b8299'},grid:{color:'rgba(255,255,255,.04)'}}}}
-    });
+    h += '<td style="font-weight:700;color:#00d4ff">'+D.stats[sn].n+'</td></tr>';
   }
-  document.getElementById('rangeTabs2').addEventListener('click', function(e){
-    var b=e.target.closest('button'); if(!b) return;
-    document.querySelectorAll('#rangeTabs2 button').forEach(function(x){x.classList.remove('active')}); b.classList.add('active');
-    drawRange(b.dataset.rk);
-  });
-  drawRange('300');
 
-  // Overall price distribution
-  (function(){
-    var totalRev = D.overall.sum;
-    var rangeTotals = [];
-    var rangeTotalsRev = [];
-    var totalRev = D.overall.sum;
-    var rangeTotals = [];
-    var rangeTotalsRev = [];
-    for(var i=0;i<rKeys.length;i++){
-      var tot=0, revTot=0;
-      for(var mi=0;mi<m.length;mi++){
-        tot += D.ranges[m[mi]][rKeys[i]];
-        revTot += D.range_rev[m[mi]][rKeys[i]];
-      }
-      rangeTotals.push(tot);
-      rangeTotalsRev.push(revTot);
-    }
-    var rCols2 = rCols;
-
-    startChart('chAllPrice',{
-      type:'bar',
-      data:{labels:rNames,datasets:[{label:'总单数',data:rangeTotals,backgroundColor:rCols2.map(function(c){return c+'88'}),borderColor:rCols2,borderWidth:1,borderRadius:4}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(8,12,26,.9)',titleColor:'#e8edf5',bodyColor:'#c8d6e5',borderColor:'rgba(0,212,255,.2)',borderWidth:1,padding:8,callbacks:{label:function(ctx){return ctx.parsed.y+' 单'}}}},scales:{x:{ticks:{color:'#6b8299',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},y:{beginAtZero:true,ticks:{color:'#6b8299'},grid:{color:'rgba(255,255,255,.04)'}}}}
-    });
-
-    // Revenue pie
-    startChart('chRangePie',{
-      type:'pie',
-      data:{labels:rNames,datasets:[{data:rangeTotalsRev,backgroundColor:rCols2,borderColor:'#080c1a',borderWidth:2}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#7b98b8',boxWidth:10,font:{size:10}}},tooltip:{backgroundColor:'rgba(8,12,26,.9)',titleColor:'#e8edf5',bodyColor:'#c8d6e5',borderColor:'rgba(0,212,255,.2)',borderWidth:1,padding:8,callbacks:{label:function(ctx){return ctx.label+': '+revFmt(ctx.parsed)+' ('+(ctx.parsed/totalRev*100).toFixed(1)+'%)'}}}}}
-    });
-  })();
+  h += '</tbody></table></div></div>';
+  document.getElementById('detail').insertAdjacentHTML('beforeend', h);
 })();
 
 // ── SECTION 4: Daily & Derived ──
