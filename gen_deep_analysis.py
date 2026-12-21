@@ -687,6 +687,7 @@ function renderYearDetail() {{
        '<div class="data-table-wrap" style="overflow-x:auto">'+
        '<table class="data-table"><thead><tr><th>月份</th>';
   for(var i=0;i<rNames.length;i++) h += '<th>'+rNames[i]+'</th>';
+  h += '<th style="color:#00d4ff">1500+</th>';
   h += '<th style="color:#00d4ff">总数</th></tr></thead><tbody>';
 
   for(var mi=0;mi<m.length;mi++){{
@@ -696,6 +697,7 @@ function renderYearDetail() {{
     for(var ri=0;ri<rKeys.length;ri++){{
       h += '<td>'+(ranges[rKeys[ri]] || 0)+'</td>';
     }}
+    h += '<td style="font-weight:700;color:#00d4ff">'+((ranges['1500_1999']||0)+(ranges['2000_plus']||0))+'</td>';
     h += '<td style="font-weight:700;color:#00d4ff">'+D.stats[sn].n+'</td></tr>';
   }}
 
