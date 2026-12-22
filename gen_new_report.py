@@ -109,6 +109,7 @@ def compute_year(path, year):
     avg_list = []
     all_amounts = []
     price_counter = Counter()
+    month_dist = {}
 
     for sn in sheet_names:
         amounts = extract_amounts(wb[sn])
@@ -138,6 +139,7 @@ def compute_year(path, year):
         avg_list.append(round(total / n, 1))
         all_amounts.extend(amounts)
         price_counter.update(amounts)
+        month_dist[sn] = sorted([{'amount': k, 'count': v} for k, v in c.items()], key=lambda x: x['amount'])
 
     if not months:
         return None
@@ -167,6 +169,7 @@ def compute_year(path, year):
         'stats': stats,
         'ranges': ranges,
         'daily': daily,
+        'month_dist': month_dist,
         'rev_by_month': rev_list,
         'orders_by_month': order_list,
         'avg_by_month': avg_list,
@@ -335,7 +338,11 @@ body{
 .panel.w12 .chart-body{height:320px}
 .panel.w12 .chart-body.daily-chart{height:420px}
 .panel.w6{grid-column:span 6}.panel.w4{grid-column:span 4}.panel.w12{grid-column:span 12}
-.select-month{background:#0b1835;color:#dfeaff;border:1px solid rgba(90,150,255,.45);border-radius:10px;padding:7px 10px}
+.month-tabs{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:10px;vertical-align:middle}
+.month-tab{appearance:none;border:1px solid rgba(90,150,255,.35);background:rgba(10,25,60,.72);color:#9bb9e8;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;transition:.2s}
+.month-tab:hover{border-color:#00d4ff;color:#fff}
+.month-tab.active{background:linear-gradient(135deg,rgba(0,170,255,.35),rgba(100,70,255,.35));border-color:#00d4ff;color:#fff;box-shadow:0 0 12px rgba(0,212,255,.35)}
+.subchart-title{display:flex;align-items:center;gap:8px;margin:16px 0 10px;font-size:14px;font-weight:700;color:#cfe2ff;letter-spacing:.05em}
 
 .data-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;border:1px solid var(--line);scrollbar-width:thin;scrollbar-color:rgba(0,212,255,.45) rgba(8,18,46,.6)}
 .data-wrap::-webkit-scrollbar,.panel-scroll::-webkit-scrollbar{height:8px}
@@ -364,7 +371,7 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
   .panel-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(0,212,255,.45) rgba(8,18,46,.6)}
   .panel-scroll h3{position:sticky;left:0;z-index:4;width:max-content;max-width:calc(100vw - 70px)}
   .panel-scroll .chart-body{min-width:900px}
-  .panel-scroll .chart-body.daily-chart{min-width:1200px}
+  .panel-scroll .chart-body.daily-chart,.panel-scroll .chart-body.price-dist-chart{min-width:1200px}
 }
 @media (max-width:480px){
   #screenReport{padding:10px}
@@ -412,7 +419,7 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
     <div class="panel w12 panel-scroll"><h3>各月价格区间单数构成</h3><div class="chart-body"><canvas id="chRange"></canvas></div></div>
     <div class="panel w12"><h3>价格深度分析 <span class="tag">各月价格区间单数</span></h3><div class="data-wrap" id="priceDepthWrap"></div></div>
     <div class="panel w12 panel-scroll"><h3>各月当日总天数构成 (堆叠)</h3><div class="chart-body"><canvas id="chDailyDays"></canvas></div></div>
-    <div class="panel w12 panel-scroll"><h3>日度活跃度 <select class="select-month" id="monthSel"></select></h3><div class="chart-body daily-chart"><canvas id="chDaily"></canvas></div></div>
+    <div class="panel w12 panel-scroll"><h3>日度活跃度 <span class="month-tabs" id="monthTabs"></span></h3><div class="chart-body daily-chart"><canvas id="chDaily"></canvas></div><div class="subchart-title">当月价格分布 <span class="tag" id="priceDistMonth"></span></div><div class="chart-body price-dist-chart"><canvas id="chDailyPriceDist"></canvas></div></div>
     <div class="panel w12"><h3>逐月统计明细</h3><div class="data-wrap" id="tableWrap"></div></div>
   </div>
 </section>
@@ -436,6 +443,16 @@ Chart.defaults.font.family = '-apple-system,BlinkMacSystemFont,"PingFang SC","Mi
 
 function formatMoneyPlain(v){
   return String(Math.round(Number(v) || 0));
+}
+
+function priceRangeColor(v){
+  const n = Number(v) || 0;
+  if(n === 300) return '#0ea5e9';
+  if(n <= 499) return '#22c55e';
+  if(n <= 999) return '#8b5cf6';
+  if(n <= 1499) return '#00d4ff';
+  if(n <= 1999) return '#f59e0b';
+  return '#f43f5e';
 }
 
 Chart.register({
@@ -758,7 +775,7 @@ function renderCharts(year){
   const labels = d.months;
   document.getElementById('dashTitle').textContent = d.label + ' · 年度统计大屏';
   renderKpis(d);
-  renderMonthSelect(d);
+  renderMonthTabs(d, d.months[0]);
   destroyCharts();
 
   charts.revenue = new Chart(document.getElementById('chRevenue').getContext('2d'), {
@@ -896,15 +913,21 @@ function renderCharts(year){
   renderInsights(d);
 }
 
-function renderMonthSelect(d){
-  const sel = document.getElementById('monthSel');
-  sel.innerHTML = '';
+function renderMonthTabs(d, activeMonth){
+  const box = document.getElementById('monthTabs');
+  box.innerHTML = '';
   d.months.forEach(m=>{
-    const op = document.createElement('option');
-    op.value = m; op.textContent = m;
-    sel.appendChild(op);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'month-tab' + (m === activeMonth ? ' active' : '');
+    btn.textContent = m;
+    btn.onclick = function(){
+      box.querySelectorAll('.month-tab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      renderDailyChart(d, m);
+    };
+    box.appendChild(btn);
   });
-  sel.onchange = e=>renderDailyChart(d, e.target.value);
 }
 
 function renderDailyChart(d, month){
@@ -936,6 +959,34 @@ function renderDailyChart(d, month){
       scales:{x:{grid:{display:false},ticks:{color:'#7b8fb5',font:{size:9},maxRotation:90,minRotation:0,autoSkip:false}},
         y:{position:'left',grace:'25%',grid:{color:'rgba(80,130,190,.10)'},ticks:{color:'#7b8fb5',callback:v=>'¥'+v}},
         y1:{position:'right',grace:'25%',grid:{display:false},ticks:{color:'#7b8fb5'}}}}
+  });
+  renderMonthlyPriceDist(d, month);
+}
+
+function renderMonthlyPriceDist(d, month){
+  const el = document.getElementById('priceDistMonth');
+  if(el) el.textContent = month;
+  const dist = (d.month_dist && d.month_dist[month]) || [];
+  const labels = dist.map(x=>'¥'+x.amount);
+  const values = dist.map(x=>x.count);
+  if(charts.priceDist) charts.priceDist.destroy();
+  charts.priceDist = new Chart(document.getElementById('chDailyPriceDist').getContext('2d'), {
+    type:'bar',
+    data:{labels,datasets:[{
+      label:'单数', data:values,
+      backgroundColor:dist.map(x=>priceRangeColor(x.amount)),
+      borderColor:'rgba(255,255,255,.18)', borderWidth:1, borderRadius:6,
+      showLabels:true, valueFormatter:function(v){return v+'单';}
+    }]},
+    options:{
+      responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+      layout:{padding:{top:24,right:18,left:8}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:function(ctx){return '单数: '+ctx.parsed.y+' 单';}}}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#7b8fb5',font:{size:9},maxRotation:45,autoSkip:false}},
+        y:{beginAtZero:true,grace:'20%',grid:{color:'rgba(80,130,190,.10)'},ticks:{color:'#7b8fb5',precision:0}}
+      }
+    }
   });
 }
 
