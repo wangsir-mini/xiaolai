@@ -474,7 +474,6 @@ Chart.register({
         if(raw === null || raw === undefined) return;
         if(raw === 0 && ds.hideZeroLabels) return;
         if(isLine && i % lineStep !== 0) return;
-        if(!isLine && count > 20 && i % 2 === 1) return;
         const text = ds.valueFormatter ? ds.valueFormatter(raw) : String(raw);
         ctx.save();
         ctx.font = (isLine ? '600 10px ' : '700 11px ') + Chart.defaults.font.family;
