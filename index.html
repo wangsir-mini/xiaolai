@@ -141,6 +141,7 @@ body{
 .panel{background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:14px;backdrop-filter:blur(8px);min-width:0}
 .panel h3{margin:0 0 12px;font-size:15px;font-weight:700;letter-spacing:.06em;color:#cfe2ff}
 .panel .chart-body{position:relative;height:260px}
+.panel .chart-body.donut-chart{height:360px}
 .panel.w12 .chart-body{height:320px}
 .panel.w12 .chart-body.daily-chart{height:420px}
 .panel.w6{grid-column:span 6}.panel.w4{grid-column:span 4}.panel.w12{grid-column:span 12}
@@ -172,6 +173,7 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
   .panel.w4,.panel.w6{grid-column:span 12}
   .panel.w12 .chart-body{height:280px}
   .panel.w12 .chart-body.daily-chart{height:340px}
+  .panel .chart-body.donut-chart{height:340px}
 }
 @media (max-width:600px){
   .panel-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(0,212,255,.45) rgba(8,18,46,.6)}
@@ -217,7 +219,7 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
   <div class="insights" id="insights"></div>
   <div class="kpi-grid" id="kpiGrid"></div>
   <div class="panel-grid">
-    <div class="panel w6"><h3>价位单数占比</h3><div class="chart-body"><canvas id="chDonut"></canvas></div></div>
+    <div class="panel w6"><h3>价位单数占比</h3><div class="chart-body donut-chart"><canvas id="chDonut"></canvas></div></div>
     <div class="panel w6"><h3>热门价位 TOP 10</h3><div class="chart-body"><canvas id="chTop"></canvas></div></div>
     <div class="panel w12 panel-scroll"><h3>月度营收趋势</h3><div class="chart-body"><canvas id="chRevenue"></canvas></div></div>
     <div class="panel w12 panel-scroll"><h3>月度单数趋势</h3><div class="chart-body"><canvas id="chOrders"></canvas></div></div>
@@ -355,6 +357,84 @@ Chart.register({
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
       ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 4;
       ctx.fillText(val + '单', x, y);
+    });
+    ctx.restore();
+  }
+});
+
+Chart.register({
+  id:'doughnutOuterPercent',
+  afterDatasetsDraw(chart){
+    if(chart.config.type !== 'doughnut') return;
+    const ds = chart.data.datasets[0];
+    if(!ds) return;
+    const meta = chart.getDatasetMeta(0);
+    const total = ds.data.reduce((sum, v)=>sum + (Number(v) || 0), 0);
+    if(!total) return;
+    const ctx = chart.ctx;
+    const chartArea = chart.chartArea;
+    const labelMargin = Math.max(38, Math.min(52, chart.width * 0.11));
+    const items = [];
+
+    meta.data.forEach((arc, i)=>{
+      const val = Number(ds.data[i] || 0);
+      if(!val) return;
+      const pct = (val / total * 100).toFixed(1).replace('.0','') + '%';
+      const mid = (arc.startAngle + arc.endAngle) / 2;
+      const side = Math.cos(mid) >= 0 ? 1 : -1;
+      const startRadius = arc.outerRadius + 2;
+      const elbowRadius = arc.outerRadius + 14;
+      const startX = arc.x + Math.cos(mid) * startRadius;
+      const startY = arc.y + Math.sin(mid) * startRadius;
+      const kneeX = arc.x + Math.cos(mid) * elbowRadius;
+      const naturalY = arc.y + Math.sin(mid) * elbowRadius;
+      const labelX = side > 0 ? chart.width - labelMargin : labelMargin;
+      items.push({i, pct, side, startX, startY, kneeX, labelX, labelY:naturalY});
+    });
+
+    // Keep labels on each side separated, while keeping the whole group inside the donut band.
+    const minY = chartArea.top + 12;
+    const maxY = chartArea.bottom - 12;
+    const minGap = 20;
+    [items.filter(x=>x.side>0), items.filter(x=>x.side<0)].forEach(group=>{
+      if(!group.length) return;
+      group.sort((a,b)=>a.labelY-b.labelY);
+
+      // Clamp first, then stack labels with a fixed gap. Shifting the whole group
+      // (instead of clamping each label) prevents labels near an edge from
+      // collapsing onto the same boundary line.
+      group.forEach(it=>{ it.labelY = Math.max(minY, Math.min(maxY, it.labelY)); });
+      for(let i=1; i<group.length; i++){
+        group[i].labelY = Math.max(group[i].labelY, group[i-1].labelY + minGap);
+      }
+
+      const bottomOverflow = group[group.length-1].labelY - maxY;
+      if(bottomOverflow > 0){
+        group.forEach(it=>{ it.labelY -= bottomOverflow; });
+      }
+      const topOverflow = minY - group[0].labelY;
+      if(topOverflow > 0){
+        group.forEach(it=>{ it.labelY += topOverflow; });
+      }
+    });
+
+    ctx.save();
+    ctx.font = '700 11px ' + Chart.defaults.font.family;
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,.85)';
+    ctx.shadowBlur = 4;
+    items.forEach(it=>{
+      const color = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[it.i] : '#7dd3fc';
+      ctx.strokeStyle = color || '#7dd3fc';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(it.startX, it.startY);
+      ctx.lineTo(it.kneeX, it.labelY);
+      ctx.lineTo(it.labelX, it.labelY);
+      ctx.stroke();
+      ctx.fillStyle = '#f0fbff';
+      ctx.textAlign = it.side > 0 ? 'left' : 'right';
+      ctx.fillText(it.pct, it.labelX + it.side * 5, it.labelY);
     });
     ctx.restore();
   }
@@ -698,6 +778,7 @@ function renderCharts(year){
     data:{labels:RANGE_NAMES.map((n,i)=>n+' · '+donutCounts[i]+'单'),datasets:[{data:donutCounts,backgroundColor:RANGE_COLORS,
       borderColor:'rgba(5,12,34,.8)',borderWidth:2}]},
     options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
+      layout:{padding:{top:24,right:64,bottom:50,left:64}},
       plugins:{legend:{position:'bottom',labels:{boxWidth:10,color:'#7b8fb5',font:{size:9}}}}}
   });
 
