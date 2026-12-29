@@ -317,9 +317,22 @@ body{
   background:rgba(8,18,46,.82);border:1px solid var(--line);backdrop-filter:blur(12px)}
 .dash-toolbar .title{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.08em}
 .dash-toolbar .title .dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
-.btn-back{padding:8px 14px;border-radius:12px;border:1px solid rgba(90,150,255,.45);background:rgba(20,40,90,.6);
-  color:#b9d6ff;cursor:pointer;font-size:13px;transition:.2s}
-.btn-back:hover{border-color:var(--cyan);color:#fff;box-shadow:0 0 14px rgba(0,220,255,.35)}
+.btn-back{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:100;
+  width:56px;height:56px;padding:0;border-radius:50%;border:1px solid rgba(0,212,255,.8);
+  background:radial-gradient(circle at 35% 28%,rgba(42,126,230,.72),rgba(7,16,43,.96) 70%);
+  color:#dff7ff;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 0 0 4px rgba(0,212,255,.08),0 0 24px rgba(0,212,255,.42),0 14px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2);
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.btn-back::before{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid rgba(0,212,255,.32);
+  animation:returnRing 2.4s ease-out infinite;pointer-events:none}
+.btn-back svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  filter:drop-shadow(0 0 6px rgba(0,212,255,.85))}
+.btn-back:hover{transform:scale(1.09);border-color:#7ee7ff;color:#fff;
+  box-shadow:0 0 0 6px rgba(0,212,255,.12),0 0 32px rgba(0,212,255,.58),0 16px 34px rgba(0,0,0,.48)}
+.btn-back:active{transform:scale(.94)}
+.btn-back:focus-visible{outline:2px solid #7ee7ff;outline-offset:4px}
+@keyframes returnRing{0%{transform:scale(.84);opacity:.8}75%,100%{transform:scale(1.18);opacity:0}}
 
 .kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:14px}
 .kpi{position:relative;overflow:hidden;border-radius:18px;padding:16px 14px;min-height:104px;
@@ -374,6 +387,8 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
   .panel-scroll h3{position:sticky;left:0;z-index:4;width:max-content;max-width:calc(100vw - 70px)}
   .panel-scroll .chart-body{min-width:900px}
   .panel-scroll .chart-body.daily-chart,.panel-scroll .chart-body.price-dist-chart{min-width:1200px}
+  .btn-back{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:50px;height:50px}
+  .btn-back svg{width:23px;height:23px}
 }
 @media (max-width:480px){
   #screenReport{padding:10px}
@@ -408,8 +423,13 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
 <section id="screenReport" class="hidden">
   <div class="dash-toolbar">
     <div class="title"><span class="dot"></span><span id="dashTitle">年度统计大屏</span></div>
-    <button class="btn-back" id="btnBack">← 返回环形入口</button>
   </div>
+  <button class="btn-back" id="btnBack" type="button" aria-label="返回环形入口" title="返回环形入口">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 12a8 8 0 1 0 2.3-5.6"></path>
+      <path d="M4 5v5h5"></path>
+    </svg>
+  </button>
   <div class="insights" id="insights"></div>
   <div class="kpi-grid" id="kpiGrid"></div>
   <div class="panel-grid">
