@@ -202,8 +202,8 @@ HTML = r"""
 <style>
 :root{
   --bg:#050816;
-  --panel:rgba(13,22,48,.72);
-  --panel2:rgba(9,16,38,.78);
+  --panel:rgba(13,22,48,.92);
+  --panel2:rgba(9,16,38,.94);
   --line:rgba(83,144,255,.26);
   --cyan:#00d4ff;
   --blue:#3b82f6;
@@ -215,11 +215,11 @@ HTML = r"""
   --muted:#7b8fb5;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+html{height:100%;background:var(--bg);overscroll-behavior:none}
 body{
   margin:0;height:100%;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-  overflow:hidden;user-select:none;
+  overflow:hidden;overscroll-behavior:none;user-select:none;
 }
 .hidden{display:none!important}
 .bg{position:fixed;inset:0;overflow:hidden;z-index:0}
@@ -228,6 +228,7 @@ body{
   background-size:44px 44px;mask-image:radial-gradient(circle at 50% 50%,#000 0%,transparent 78%);
 }
 .star{position:absolute;border-radius:50%;background:#6ad7ff;opacity:.7;animation:twinkle 3s ease-in-out infinite}
+body.report-open .star{animation:none;opacity:.25}
 @keyframes twinkle{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:.9;transform:scale(1)}}
 
 /* ── 环形入口 ── */
@@ -308,20 +309,19 @@ body{
 .year-card .yc-sub{font-size:clamp(9px,1.3vw,12px);color:var(--muted);margin-top:6px;padding-bottom:4px}
 
 /* ── 大屏报表 ── */
-#screenReport{position:relative;z-index:1;height:100%;width:100%;overflow:auto;padding:18px;background:
+#screenReport{position:relative;z-index:1;height:100%;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:18px;background:
   radial-gradient(circle at 12% 8%,rgba(50,80,200,.24),transparent 38%),
   radial-gradient(circle at 88% 12%,rgba(180,60,210,.16),transparent 34%),
   radial-gradient(circle at 50% 100%,rgba(0,180,160,.12),transparent 40%),var(--bg)}
 .dash-toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
   margin-bottom:18px;padding:12px 16px;border-radius:18px;
-  background:rgba(8,18,46,.82);border:1px solid var(--line);backdrop-filter:blur(12px)}
+  background:rgba(8,18,46,.96);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.24)}
 .dash-toolbar .title{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.08em}
 .dash-toolbar .title .dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
 .btn-back{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:100;
   width:56px;height:56px;padding:0;border-radius:50%;border:1px solid rgba(0,212,255,.8);
-  background:radial-gradient(circle at 35% 28%,rgba(42,126,230,.72),rgba(7,16,43,.96) 70%);
+  background:radial-gradient(circle at 35% 28%,rgba(42,126,230,.78),rgba(7,16,43,.99) 70%);
   color:#dff7ff;cursor:pointer;display:flex;align-items:center;justify-content:center;
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   box-shadow:0 0 0 4px rgba(0,212,255,.08),0 0 24px rgba(0,212,255,.42),0 14px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2);
   transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
 .btn-back::before{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid rgba(0,212,255,.32);
@@ -336,7 +336,7 @@ body{
 
 .kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:14px}
 .kpi{position:relative;overflow:hidden;border-radius:18px;padding:16px 14px;min-height:104px;
-  background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px)}
+  background:var(--panel);border:1px solid var(--line)}
 .kpi::after{content:"";position:absolute;right:-18px;top:-18px;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,currentColor,transparent 68%);opacity:.24}
 .kpi .k-label{color:var(--muted);font-size:12px;letter-spacing:.08em}
 .kpi .k-value{font-size:clamp(20px,2.5vw,32px);font-weight:800;margin-top:8px;letter-spacing:.02em}
@@ -345,7 +345,7 @@ body{
 .kpi.k-green{color:var(--green)}.kpi.k-gold{color:var(--gold)}.kpi.k-pink{color:#ff8ba7}
 
 .panel-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
-.panel{background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:14px;backdrop-filter:blur(8px);min-width:0}
+.panel{background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:14px;min-width:0}
 .panel h3{margin:0 0 12px;font-size:15px;font-weight:700;letter-spacing:.06em;color:#cfe2ff}
 .panel .chart-body{position:relative;height:260px}
 .panel .chart-body.donut-chart{height:360px}
@@ -828,11 +828,13 @@ function onDragUp(ev){
 }
 
 function openReport(year){
+  document.body.classList.add('report-open');
   entranceScreen.classList.add('hidden');
   reportScreen.classList.remove('hidden');
   requestAnimationFrame(()=>renderCharts(year));
 }
 document.getElementById('btnBack').addEventListener('click', ()=>{
+  document.body.classList.remove('report-open');
   reportScreen.classList.add('hidden');
   entranceScreen.classList.remove('hidden');
   layoutCards();
