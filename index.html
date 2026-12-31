@@ -191,6 +191,7 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
 .year-summary h4{margin:0 0 8px;font-size:13px;color:#9fd8ff;letter-spacing:.08em}
 .year-summary p{margin:0;color:#c8d8f5;font-size:13px;line-height:1.9;text-align:justify}
 .year-summary strong{color:#f2fbff;font-weight:800}
+.top-summary{margin-bottom:14px}
 
 @media (max-width:900px){
   .kpi-grid{grid-template-columns:repeat(2,1fr)}
@@ -248,6 +249,7 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
       <path d="M4 5v5h5"></path>
     </svg>
   </button>
+  <div class="panel top-summary"><h3>年度数据总结 <span class="tag">自动生成</span></h3><div class="year-summary" id="yearSummary"></div></div>
   <div class="insights" id="insights"></div>
   <div class="kpi-grid" id="kpiGrid"></div>
   <div class="panel-grid">
@@ -261,7 +263,6 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
     <div class="panel w12 panel-scroll"><h3>各月当日总天数构成 (堆叠)</h3><div class="chart-body"><canvas id="chDailyDays"></canvas></div></div>
     <div class="panel w12 panel-scroll"><h3>日度活跃度 <span class="month-tabs" id="monthTabs"></span></h3><div class="chart-body daily-chart"><canvas id="chDaily"></canvas></div><div class="subchart-title">当月价格分布 <span class="tag" id="priceDistMonth"></span></div><div class="chart-body price-dist-chart"><canvas id="chDailyPriceDist"></canvas></div></div>
     <div class="panel w12"><h3>逐月统计明细</h3><div class="data-wrap" id="tableWrap"></div></div>
-    <div class="panel w12"><h3>年度数据总结 <span class="tag">自动生成</span></h3><div class="year-summary" id="yearSummary"></div></div>
   </div>
 </section>
 
