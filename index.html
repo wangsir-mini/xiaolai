@@ -115,7 +115,7 @@ body.report-open .star{animation:none;opacity:.25}
 .year-card .yc-sub{font-size:clamp(9px,1.3vw,12px);color:var(--muted);margin-top:6px;padding-bottom:4px}
 
 /* ── 大屏报表 ── */
-#screenReport{position:relative;z-index:1;height:100%;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:18px;background:
+#screenReport{position:relative;z-index:1;height:100%;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:18px 18px calc(96px + env(safe-area-inset-bottom));background:
   radial-gradient(circle at 12% 8%,rgba(50,80,200,.24),transparent 38%),
   radial-gradient(circle at 88% 12%,rgba(180,60,210,.16),transparent 34%),
   radial-gradient(circle at 50% 100%,rgba(0,180,160,.12),transparent 40%),var(--bg)}
@@ -180,6 +180,17 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
 #priceDepthWrap td.num-total{color:#fff;font-weight:800}
 .insights{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
 .insight{padding:9px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(8,38,82,.8),rgba(20,10,60,.6));border:1px solid rgba(100,160,255,.26);font-size:12px;color:#c7d9ff}
+.year-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.year-summary .summary-card{position:relative;padding:14px 16px 14px 18px;border-radius:14px;overflow:hidden;
+  background:linear-gradient(135deg,rgba(14,32,72,.84),rgba(10,18,44,.9));border:1px solid rgba(83,144,255,.22)}
+.year-summary .summary-card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 4px 4px 0;
+  background:linear-gradient(180deg,#00d4ff,#3b82f6)}
+.year-summary .summary-card.sc-purple::before{background:linear-gradient(180deg,#8b5cf6,#ff5f8f)}
+.year-summary .summary-card.sc-gold::before{background:linear-gradient(180deg,#fbbf24,#f97316)}
+.year-summary .summary-card.sc-green::before{background:linear-gradient(180deg,#00e68a,#00d4ff)}
+.year-summary h4{margin:0 0 8px;font-size:13px;color:#9fd8ff;letter-spacing:.08em}
+.year-summary p{margin:0;color:#c8d8f5;font-size:13px;line-height:1.9;text-align:justify}
+.year-summary strong{color:#f2fbff;font-weight:800}
 
 @media (max-width:900px){
   .kpi-grid{grid-template-columns:repeat(2,1fr)}
@@ -187,6 +198,7 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
   .panel.w12 .chart-body{height:280px}
   .panel.w12 .chart-body.daily-chart{height:340px}
   .panel .chart-body.donut-chart{height:340px}
+  .year-summary{grid-template-columns:1fr}
 }
 @media (max-width:600px){
   .panel-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(0,212,255,.45) rgba(8,18,46,.6)}
@@ -197,7 +209,7 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
   .btn-back svg{width:23px;height:23px}
 }
 @media (max-width:480px){
-  #screenReport{padding:10px}
+  #screenReport{padding:10px 10px calc(82px + env(safe-area-inset-bottom))}
   .kpi-grid{gap:8px}
   .panel-grid{gap:8px}
   .panel .chart-body{height:220px}
@@ -249,6 +261,7 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
     <div class="panel w12 panel-scroll"><h3>各月当日总天数构成 (堆叠)</h3><div class="chart-body"><canvas id="chDailyDays"></canvas></div></div>
     <div class="panel w12 panel-scroll"><h3>日度活跃度 <span class="month-tabs" id="monthTabs"></span></h3><div class="chart-body daily-chart"><canvas id="chDaily"></canvas></div><div class="subchart-title">当月价格分布 <span class="tag" id="priceDistMonth"></span></div><div class="chart-body price-dist-chart"><canvas id="chDailyPriceDist"></canvas></div></div>
     <div class="panel w12"><h3>逐月统计明细</h3><div class="data-wrap" id="tableWrap"></div></div>
+    <div class="panel w12"><h3>年度数据总结 <span class="tag">自动生成</span></h3><div class="year-summary" id="yearSummary"></div></div>
   </div>
 </section>
 
@@ -818,6 +831,7 @@ function renderCharts(year){
   renderDailyChart(d, d.months[0]);
   renderPriceDepthTable(d);
   renderTable(d);
+  renderYearSummary(d);
   renderInsights(d);
 }
 
@@ -926,6 +940,85 @@ function renderTable(d){
   });
   h += '</tbody></table>';
   wrap.innerHTML = h;
+}
+
+function renderYearSummary(d){
+  const box = document.getElementById('yearSummary');
+  if(!box) return;
+  const months = d.months || [];
+  const overall = d.overall || {};
+  const total = Number(overall.sum) || 0;
+  const orders = Number(overall.n) || 0;
+  const monthCount = months.length;
+  if(!monthCount){ box.innerHTML = ''; return; }
+
+  const money = v => '¥' + Math.round(Number(v) || 0).toLocaleString('zh-CN');
+  const num = (v, digits = 1) => Number(v || 0).toLocaleString('zh-CN', {maximumFractionDigits: digits});
+  const pct = (part, base) => base ? (part / base * 100).toFixed(1).replace('.0', '') + '%' : '0%';
+  const revs = d.rev_by_month || [];
+  const orderSeries = d.orders_by_month || [];
+  const rangeTotals = RANGE_KEYS.map(k => months.reduce((sum, m) => sum + Number((d.ranges[m] || {})[k] || 0), 0));
+  const maxRev = Math.max(...revs);
+  const minRev = Math.min(...revs);
+  const maxRevIdx = revs.indexOf(maxRev);
+  const minRevIdx = revs.indexOf(minRev);
+
+  const overview =
+    `<strong>${d.year}年</strong>已纳入<strong>${monthCount}个自然月</strong>，累计营收<strong>${money(total)}</strong>，` +
+    `共<strong>${orders.toLocaleString('zh-CN')}单</strong>，单均价<strong>¥${num(overall.avg)}</strong>，` +
+    `价格中位数<strong>¥${num(overall.median)}</strong>。月均营收约<strong>${money(total / monthCount)}</strong>，` +
+    `月均<strong>${num(orders / monthCount)}单</strong>。`;
+
+  let trend;
+  if(monthCount === 1){
+    trend = `当前仅纳入<strong>${months[0]}</strong>数据，营收<strong>${money(total)}</strong>、<strong>${orders}单</strong>、` +
+      `单均价<strong>¥${num(overall.avg)}</strong>；后续月份数据补充后会自动生成趋势对比。`;
+  }else{
+    const topMonths = revs.map((v, i) => ({v, i})).sort((a, b) => b.v - a.v).slice(0, 2);
+    const topTwoShare = topMonths.reduce((sum, x) => sum + x.v, 0);
+    let halfText = '';
+    if(monthCount === 12){
+      const h1 = revs.slice(0, 6).reduce((sum, v) => sum + v, 0);
+      const h2 = revs.slice(6).reduce((sum, v) => sum + v, 0);
+      const growth = h1 ? (h2 - h1) / h1 * 100 : 0;
+      halfText = `上半年累计<strong>${money(h1)}</strong>，下半年累计<strong>${money(h2)}</strong>，` +
+        `下半年较上半年${growth >= 0 ? '增长' : '下降'}<strong>${Math.abs(growth).toFixed(1)}%</strong>。`;
+    }
+    trend =
+      `月度营收峰值为<strong>${months[maxRevIdx]}</strong>（${money(maxRev)}，${orderSeries[maxRevIdx]}单），` +
+      `谷值为<strong>${months[minRevIdx]}</strong>（${money(minRev)}，${orderSeries[minRevIdx]}单），` +
+      `峰谷差<strong>${money(maxRev - minRev)}</strong>。${halfText}` +
+      `营收最高的两个月合计贡献<strong>${pct(topTwoShare, total)}</strong>。`;
+  }
+
+  const dominantIdx = rangeTotals.indexOf(Math.max(...rangeTotals));
+  const highCount = rangeTotals[4] + rangeTotals[5];
+  const topPriceText = (d.top_prices || []).slice(0, 3).map(x => `¥${x.amount}（${x.count}单）`).join('、');
+  const price =
+    `订单最集中的价格区间为<strong>${RANGE_NAMES[dominantIdx]}</strong>，共<strong>${rangeTotals[dominantIdx]}单</strong>，` +
+    `占比<strong>${pct(rangeTotals[dominantIdx], orders)}</strong>；1500元及以上订单<strong>${highCount}单</strong>，` +
+    `占比<strong>${pct(highCount, orders)}</strong>，其中2000元及以上<strong>${rangeTotals[5]}单</strong>。` +
+    (topPriceText ? `出现最多的单一价位为<strong>${topPriceText}</strong>。` : '');
+
+  const activeDays = months.reduce((sum, m) => sum + Object.keys(d.daily[m] || {}).length, 0);
+  const calendarDays = months.reduce((sum, m) => sum + new Date(d.year, parseInt(m, 10), 0).getDate(), 0);
+  const perActiveOrders = activeDays ? orders / activeDays : 0;
+  const perActiveRevenue = activeDays ? total / activeDays : 0;
+  const orderPeakIdx = orderSeries.indexOf(Math.max(...orderSeries));
+  const orderLowIdx = orderSeries.indexOf(Math.min(...orderSeries));
+  const orderText = monthCount > 1
+    ? `订单量峰值出现在<strong>${months[orderPeakIdx]}</strong>（${orderSeries[orderPeakIdx]}单），最低为<strong>${months[orderLowIdx]}</strong>（${orderSeries[orderLowIdx]}单）。`
+    : '';
+  const activity =
+    `已纳入的自然日共<strong>${calendarDays}天</strong>，其中<strong>${activeDays}天</strong>产生有效订单，` +
+    `活跃率<strong>${pct(activeDays, calendarDays)}</strong>；按活跃日计算，日均<strong>${num(perActiveOrders)}单</strong>、` +
+    `日均营收<strong>${money(perActiveRevenue)}</strong>。${orderText}`;
+
+  box.innerHTML =
+    `<div class="summary-card"><h4>📊 年度概览</h4><p>${overview}</p></div>` +
+    `<div class="summary-card sc-purple"><h4>📈 月度走势</h4><p>${trend}</p></div>` +
+    `<div class="summary-card sc-gold"><h4>💰 价格结构</h4><p>${price}</p></div>` +
+    `<div class="summary-card sc-green"><h4>📅 活跃节奏</h4><p>${activity}</p></div>`;
 }
 
 function renderInsights(d){
