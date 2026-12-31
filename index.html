@@ -178,8 +178,12 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
 #priceDepthWrap table.data{min-width:920px}
 #priceDepthWrap td.num-high{color:#00d4ff;font-weight:800}
 #priceDepthWrap td.num-total{color:#fff;font-weight:800}
-.insights{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
-.insight{padding:9px 12px;border-radius:12px;background:linear-gradient(90deg,rgba(8,38,82,.8),rgba(20,10,60,.6));border:1px solid rgba(100,160,255,.26);font-size:12px;color:#c7d9ff}
+.top-summary-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.top-summary-head h3{margin:0}
+.summary-signals{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.summary-signal{padding:5px 10px;border-radius:999px;background:rgba(13,32,68,.72);border:1px solid rgba(95,155,255,.24);
+  font-size:11px;color:#9ec8f4;white-space:nowrap}
+.summary-signal strong{color:#eef9ff;font-weight:800}
 .year-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .year-summary .summary-card{position:relative;padding:14px 16px 14px 18px;border-radius:14px;overflow:hidden;
   background:linear-gradient(135deg,rgba(14,32,72,.84),rgba(10,18,44,.9));border:1px solid rgba(83,144,255,.22)}
@@ -208,6 +212,8 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
   .panel-scroll .chart-body.daily-chart,.panel-scroll .chart-body.price-dist-chart{min-width:1200px}
   .btn-back{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:50px;height:50px}
   .btn-back svg{width:23px;height:23px}
+  .top-summary-head{align-items:flex-start}
+  .summary-signals{justify-content:flex-start}
 }
 @media (max-width:480px){
   #screenReport{padding:10px 10px calc(82px + env(safe-area-inset-bottom))}
@@ -249,8 +255,13 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
       <path d="M4 5v5h5"></path>
     </svg>
   </button>
-  <div class="panel top-summary"><h3>年度数据总结 <span class="tag">自动生成</span></h3><div class="year-summary" id="yearSummary"></div></div>
-  <div class="insights" id="insights"></div>
+  <div class="panel top-summary">
+    <div class="top-summary-head">
+      <h3>年度数据总结 <span class="tag">自动生成</span></h3>
+      <div class="summary-signals" id="summarySignals"></div>
+    </div>
+    <div class="year-summary" id="yearSummary"></div>
+  </div>
   <div class="kpi-grid" id="kpiGrid"></div>
   <div class="panel-grid">
     <div class="panel w6"><h3>价位单数占比</h3><div class="chart-body donut-chart"><canvas id="chDonut"></canvas></div></div>
@@ -833,7 +844,7 @@ function renderCharts(year){
   renderPriceDepthTable(d);
   renderTable(d);
   renderYearSummary(d);
-  renderInsights(d);
+  renderSummarySignals(d);
 }
 
 function renderMonthTabs(d, activeMonth){
@@ -1022,16 +1033,16 @@ function renderYearSummary(d){
     `<div class="summary-card sc-green"><h4>📅 活跃节奏</h4><p>${activity}</p></div>`;
 }
 
-function renderInsights(d){
-  const box = document.getElementById('insights');
+function renderSummarySignals(d){
+  const box = document.getElementById('summarySignals');
+  if(!box) return;
   const peak = d.best_month;
   const top = d.top_prices[0] || {amount:0,count:0};
-  const richMonth = peak.month;
   const monthCount = d.months.length;
   box.innerHTML =
-    '<div class="insight">🏆 营收峰值月：'+richMonth+'，¥'+Number(peak.sum).toLocaleString('zh-CN')+'，'+peak.n+' 单</div>' +
-    '<div class="insight">🔥 最热价位：¥'+top.amount+'，出现 '+top.count+' 单</div>' +
-    '<div class="insight">📈 已纳入 '+monthCount+' 个自然月，全年均价 ¥'+Number(d.overall.avg).toLocaleString('zh-CN')+'</div>';
+    '<span class="summary-signal">🏆 峰值 <strong>'+peak.month+' · ¥'+Number(peak.sum).toLocaleString('zh-CN')+'</strong></span>' +
+    '<span class="summary-signal">🔥 热门 <strong>¥'+top.amount+' · '+top.count+'单</strong></span>' +
+    '<span class="summary-signal">📈 <strong>'+monthCount+'个月 · 均价 ¥'+Number(d.overall.avg).toLocaleString('zh-CN')+'</strong></span>';
 }
 
 /* 初始化入口 */
