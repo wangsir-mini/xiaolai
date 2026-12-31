@@ -115,13 +115,14 @@ body.report-open .star{animation:none;opacity:.25}
 .year-card .yc-sub{font-size:clamp(9px,1.3vw,12px);color:var(--muted);margin-top:6px;padding-bottom:4px}
 
 /* ── 大屏报表 ── */
-#screenReport{position:relative;z-index:1;height:100%;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:18px 18px calc(96px + env(safe-area-inset-bottom));background:
+#screenReport{--report-pad:18px;position:relative;z-index:1;height:100%;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;padding:0 var(--report-pad) calc(96px + env(safe-area-inset-bottom));background:
   radial-gradient(circle at 12% 8%,rgba(50,80,200,.24),transparent 38%),
   radial-gradient(circle at 88% 12%,rgba(180,60,210,.16),transparent 34%),
   radial-gradient(circle at 50% 100%,rgba(0,180,160,.12),transparent 40%),var(--bg)}
-.dash-toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
-  margin-bottom:18px;padding:12px 16px;border-radius:18px;
-  background:rgba(8,18,46,.96);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.24)}
+.dash-toolbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;
+  margin:0 calc(0px - var(--report-pad)) 18px;padding:12px calc(var(--report-pad) + 16px);
+  border-radius:0 0 18px 18px;background:#08122e;border:0;border-bottom:1px solid var(--line);
+  box-shadow:0 10px 28px rgba(0,0,0,.38)}
 .dash-toolbar .title{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.08em}
 .dash-toolbar .title .dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
 .btn-back{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:100;
@@ -216,7 +217,8 @@ table.data tr:hover td{background:rgba(30,70,140,.2)}
   .summary-signals{justify-content:flex-start}
 }
 @media (max-width:480px){
-  #screenReport{padding:10px 10px calc(82px + env(safe-area-inset-bottom))}
+  #screenReport{--report-pad:10px;padding:0 var(--report-pad) calc(82px + env(safe-area-inset-bottom))}
+  .dash-toolbar{margin-bottom:12px;padding:11px calc(var(--report-pad) + 10px)}
   .kpi-grid{gap:8px}
   .panel-grid{gap:8px}
   .panel .chart-body{height:220px}
